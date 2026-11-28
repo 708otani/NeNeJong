@@ -189,7 +189,7 @@ function stages(hand,n){
 function canHumanTsumo(){
   if(state.turn!==0||state.phase!=='discard'||state.roundOver||state.gameOver)return false;
   const me=state.players[0];
-  if(!me||me.hand.length!==state.m||!Number.isInteger(state.drawn)||state.drawn<0||state.drawn>=me.hand.length)return false;
+  if(!me||me.hand.length!==state.m+1||!Number.isInteger(state.drawn)||state.drawn<0||state.drawn>=me.hand.length)return false;
   return stages(me.hand,state.n).length>0;
 }
 function bestStageCount(hand,n){
