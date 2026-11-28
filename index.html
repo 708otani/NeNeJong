@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NeNeJong v6.3.0</title>
+<title>NeNeJong v6.3.1</title>
 <style>
 :root{
   --felt:#17634d;--felt2:#104b3b;--cream:#f5edda;--ink:#24251f;
@@ -106,7 +106,7 @@ h1{font-size:clamp(22px,3vw,32px);margin:0;letter-spacing:.04em}
 <body>
 <div class="app">
 <header>
-  <div><h1>NeNeJong <span class="version">v6.3.0</span></h1></div>
+  <div><h1>NeNeJong <span class="version">v6.3.1</span></h1></div>
   <div class="controls">
     <label>N <input id="nInput" type="number" min="2" max="20" value="12"></label>
     <label>手牌 M <input id="mInput" type="number" min="2" max="12" value="5"></label>
@@ -165,7 +165,7 @@ h1{font-size:clamp(22px,3vw,32px);margin:0;letter-spacing:.04em}
 (() => {
 const $ = id => document.getElementById(id);
 const state = {
-  n:9,m:5,totalRounds:10,round:1,players:[],wall:[],turn:0,
+  n:12,m:5,totalRounds:10,round:1,players:[],wall:[],turn:0,
   selected:null,drawn:null,phase:'idle',pending:null,log:[],timer:null,
   gameOver:false,roundOver:false
 };
@@ -220,7 +220,7 @@ function tile(value,cls='small'){
       d.style.backgroundImage=`linear-gradient(135deg, transparent ${start}%, ${stops.join(', ')}, transparent ${end}%)`;
       d.title=`${value}：${rows.map(k=>k+'の段').join('・')}`;
     }
-    const label=document.createElement('span');label.className='tile-label';label.textContent=value;d.append(label);
+    const label=document.createElement('span');label.className='tile-label';label.textContent=value;if(String(value).length>=3)label.style.fontSize=d.classList.contains('small')?'10px':'16px';d.append(label);
   }
   return d;
 }
@@ -288,7 +288,7 @@ function drawTurn(){
   if(!state.wall.length){endRound('山牌がなくなりました。流局です。');return;}
   const p=current();const v=state.wall.pop();p.hand.push(v);
   state.drawn=p.hand.length-1;state.selected=null;state.phase='discard';
-  log(`${p.name}が自摸（${v}）。`);
+  log(state.turn===0?`${p.name}が自摸（${v}）。`:`${p.name}が自摸しました。`);
   const st=stages(p.hand,state.n);
   if(st.length){
     if(state.turn===0){
