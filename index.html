@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NeNeJong v6.3.1</title>
+<title>NeNeJong v6.3.2</title>
 <style>
 :root{
   --felt:#17634d;--felt2:#104b3b;--cream:#f5edda;--ink:#24251f;
@@ -106,7 +106,7 @@ h1{font-size:clamp(22px,3vw,32px);margin:0;letter-spacing:.04em}
 <body>
 <div class="app">
 <header>
-  <div><h1>NeNeJong <span class="version">v6.3.1</span></h1></div>
+  <div><h1>NeNeJong <span class="version">v6.3.2</span></h1></div>
   <div class="controls">
     <label>N <input id="nInput" type="number" min="2" max="20" value="12"></label>
     <label>手牌 M <input id="mInput" type="number" min="2" max="12" value="5"></label>
@@ -129,7 +129,7 @@ h1{font-size:clamp(22px,3vw,32px);margin:0;letter-spacing:.04em}
     <div class="seat-hand" id="backs3"></div><div class="river" id="river3"></div>
   </div>
   <div class="center">
-    <div class="center-title">NN-JAN TABLE</div>
+    <div class="center-title">NeNeJong</div>
     <div class="center-round" id="roundLabel">第 1 局</div>
     <div class="center-info" id="centerInfo">ゲームを開始してください</div>
     <div class="wall-count" id="wallLabel">山牌：—</div>
@@ -185,6 +185,12 @@ function stages(hand,n){
     if(hand.every(x=>x%k===0 && x/k>=1 && x/k<=n)) out.push(k);
   }
   return out;
+}
+function canHumanTsumo(){
+  if(state.turn!==0||state.phase!=='discard'||state.roundOver||state.gameOver)return false;
+  const me=state.players[0];
+  if(!me||me.hand.length!==state.m||!Number.isInteger(state.drawn)||state.drawn<0||state.drawn>=me.hand.length)return false;
+  return stages(me.hand,state.n).length>0;
 }
 function bestStageCount(hand,n){
   let best=0;
@@ -257,7 +263,7 @@ function render(){
       $('myHand').append(d);
     });
     $('discardBtn').disabled=state.phase!=='discard'||state.selected===null;
-    $('tsumoBtn').disabled=state.phase!=='discard'||st.length===0;
+    $('tsumoBtn').disabled=!canHumanTsumo();
   }
   setActive();
 }
@@ -389,8 +395,9 @@ function showDialog(title,body,buttons){
 }
 function closeDialog(){$('overlay').style.display='none';}
 function humanTsumo(){
-  if(state.turn!==0||state.phase!=='discard')return;
-  const st=stages(state.players[0].hand,state.n);if(st.length)win(0,null,'自摸',st);
+  if(!canHumanTsumo())return;
+  const st=stages(state.players[0].hand,state.n);
+  if(st.length)win(0,null,'自摸',st);
 }
 function hint(){
   if(state.turn!==0||state.phase!=='discard'){say('あなたの打牌手番ではありません。');return;}
