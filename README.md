@@ -58,7 +58,7 @@ No installation or server is required.
 
 ## Versioning
 
-The current version is **v6.3.1**.
+The current version is **v6.3.2**.
 
 The main game file is always named `index.html`. Version history is maintained through Git commits and version tags, rather than version numbers in filenames.
 
