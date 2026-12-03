@@ -45,7 +45,7 @@ h1{font-size:clamp(22px,3vw,32px);margin:0;letter-spacing:.04em}
 .seat.right .river{grid-column:1;grid-row:3;order:initial}
 .seat.right .seat-hand{grid-column:2;grid-row:3;order:initial}
 .seat.left .seat-hand,.seat.right .seat-hand{gap:2px;min-height:0}
-.seat.left .seat-hand .tile,.seat.right .seat-hand .tile{width:22px;height:28px;margin:-5px 0;font-size:10px}
+.seat.left .seat-hand .tile,.seat.right .seat-hand .tile{width:22px;height:28px;margin:-5px 0;font-size:10px;transform:rotate(90deg);-webkit-user-drag:none}
 .player-name{font-weight:800;font-size:14px;letter-spacing:.04em}
 .player-meta{font-size:12px;color:#d5e2da}
 .active .player-name{color:#ffe08a}
@@ -104,7 +104,7 @@ h1{font-size:clamp(22px,3vw,32px);margin:0;letter-spacing:.04em}
 .hand .tile:focus{outline:3px solid #ffe08a}
 .hand .tile.dragging{opacity:1;z-index:20;position:relative;pointer-events:none;transform:translate3d(var(--drag-x,0),var(--drag-y,-12px),0) scale(1.06);box-shadow:0 12px 20px #0007;transition:transform .04s linear}
 #myHand{touch-action:none;user-select:none;position:relative;overflow:visible}
-#myHand .tile{transition:transform .16s ease,margin .16s ease;flex:0 0 auto}
+#myHand .tile{transition:transform .16s ease,margin .16s ease;flex:0 0 auto;-webkit-user-drag:none}
 #myHand .tile.drop-target{outline:2px dashed #ffe08a}
 @keyframes tileFlip{0%{filter:brightness(1.8);opacity:.25}55%{filter:brightness(1.35);opacity:1}100%{filter:brightness(1);opacity:1}}
 .tile.discard-anim{animation:tileFlip .38s ease-out both;transform-style:preserve-3d}
