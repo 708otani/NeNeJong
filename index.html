@@ -87,7 +87,8 @@ h1{font-size:clamp(22px,3vw,32px);margin:0;letter-spacing:.04em}
 .hand .tile.selected{outline:3px solid var(--accent);transform:translateY(-9px)}
 .hand .tile.drawn{margin-left:18px}
 .hand .tile:focus{outline:3px solid #ffe08a}
-.hand .tile.dragging{opacity:.35;transform:translateY(-10px) scale(.96)}
+.hand .tile.dragging{opacity:.55;transform:translateY(-10px) scale(.96)}
+#myHand{touch-action:pan-y;user-select:none}
 .hand .tile.drop-target{outline:2px dashed #ffe08a}
 @keyframes tileFlip{0%{transform:rotateY(90deg) scale(.85);opacity:.35}60%{transform:rotateY(-12deg) scale(1.04);opacity:1}100%{transform:rotateY(0) scale(1);opacity:1}}
 .tile.discard-anim{animation:tileFlip .38s ease-out both;transform-style:preserve-3d}
@@ -183,12 +184,14 @@ h1{font-size:clamp(22px,3vw,32px);margin:0;letter-spacing:.04em}
 <script>
 (() => {
 const $ = id => document.getElementById(id);
+const dragState={from:null,to:null,moved:false,longPress:false,timer:null,startX:0,startY:0,suppressClick:false};
 const state = {
-  n:12,m:5,totalRounds:10,round:1,players:[],wall:[],turn:0,
+  n:12,m:5,totalRounds:10,round:1,players:[],wall:[],turn:0,dealer:0,
   selected:null,drawn:null,phase:'idle',pending:null,log:[],timer:null,
   gameOver:false,roundOver:false
 };
-const names=['あなた','東CPU','南CPU','西CPU'];
+const names=['あなた','CPU 1','CPU 2','CPU 3'];
+const winds=['東','南','西','北'];
 function deckFor(n){
   const s=new Set();
   for(let a=1;a<=n;a++) for(let b=1;b<=n;b++) s.add(a*b);
@@ -256,9 +259,11 @@ function setActive(){
 }
 function render(){
   for(let i=0;i<4;i++){
+    const wind=(i-state.dealer+4)%4;
+    $('name'+i).textContent=`${winds[wind]} · ${i===0?'あなた':names[i]}${i===state.dealer?'（親）':''}`;
     const p=state.players[i]; if(!p) continue;
     $('meta'+i).textContent=`${p.score}点 · 手牌 ${p.hand.length}枚`;
-    $('river'+i).replaceChildren(...p.river.map(v=>tile(v,'small')));
+    $('river'+i).replaceChildren(...p.river.map(entry=>{const v=typeof entry==='object'?entry.value:entry;const t=tile(v,'small');if(typeof entry==='object'&&entry.animate){t.classList.add('discard-anim',entry.kind);entry.animate=false;}return t;}));
     if(i!==0){
       const backs=$('backs'+i);backs.replaceChildren();
       for(let j=0;j<p.hand.length;j++) backs.append(tile('','small back'));
@@ -266,7 +271,7 @@ function render(){
   }
   $('roundLabel').textContent=`第 ${state.round} 局`;
   $('wallLabel').textContent=`山牌：${state.wall.length}枚`;
-  $('centerInfo').innerHTML=state.gameOver?'全局終了':state.roundOver?'局終了':`手番：${names[state.turn]}<br>${state.phase==='draw'?'自摸中':state.phase==='discard'?'打牌してください':state.phase==='claim'?'ロン判定中':'対局中'}`;
+  $('centerInfo').innerHTML=state.gameOver?'全局終了':state.roundOver?'局終了':`手番：${names[state.turn]}（${winds[(state.turn-state.dealer+4)%4]}家）<br>${state.phase==='draw'?'自摸中':state.phase==='discard'?'打牌してください':state.phase==='claim'?'ロン判定中':'対局中'}`;
   $('myHand').replaceChildren();
   const me=state.players[0];
   if(me){
@@ -277,8 +282,8 @@ function render(){
       const d=tile(v,'');
       if(idx===state.drawn) d.classList.add('drawn');
       if(idx===state.selected) d.classList.add('selected');
-      d.title=`${v} — クリックで選択`;
-      d.addEventListener('click',()=>{if(state.phase!=='discard')return;state.selected=idx;render();});
+      d.title=`${v} — クリックで選択・ドラッグで並べ替え`;
+      d.addEventListener('click',()=>{if(dragState.suppressClick){dragState.suppressClick=false;return;}if(state.phase!=='discard')return;state.selected=idx;render();});
       $('myHand').append(d);
     });
     $('discardBtn').disabled=state.phase!=='discard'||state.selected===null;
@@ -292,7 +297,7 @@ function startGame(){
   if(!Number.isInteger(n)||n<2||n>20||!Number.isInteger(m)||m<2||m>12||!Number.isInteger(r)||r<1||r>100){alert('Nは2〜20、Mは2〜12、局数は1〜100で指定してください。');return;}
   const d=deckFor(n);
   if(d.length<4*m+1){alert(`N=${n}では牌の種類が${d.length}種類しかないため、4人×${m}枚の配牌ができません。`);return;}
-  state.n=n;state.m=m;state.totalRounds=r;state.round=1;state.log=[];state.gameOver=false;
+  state.n=n;state.m=m;state.totalRounds=r;state.round=1;state.log=[];state.gameOver=false;state.dealer=Math.floor(Math.random()*4);
   state.players=names.map((name,i)=>({name,score:0,hand:[],river:[]}));
   $('overlay').style.display='none';log(`ゲーム開始：N=${n}, M=${m}, ${r}局。牌種 ${d.length}種類。`);
   startRound();
@@ -302,7 +307,7 @@ function startRound(){
   state.wall=d.slice();
   state.players.forEach(p=>{p.hand=[];p.river=[];});
   for(let k=0;k<state.m;k++) for(let i=0;i<4;i++) state.players[i].hand.push(state.wall.pop());
-  state.turn=(state.round-1)%4;state.phase='draw';state.selected=null;state.drawn=null;state.pending=null;state.roundOver=false;
+  state.turn=state.dealer;state.phase='draw';state.selected=null;state.drawn=null;state.pending=null;state.roundOver=false;
   say(`${names[state.turn]}の手番です。自摸します。`);
   render();
   schedule(500,drawTurn);
@@ -350,9 +355,10 @@ function cpuDiscard(){
 }
 function discardAt(player,idx){
   const p=state.players[player];
+  const wasDrawn=idx===state.drawn;
   const [v]=p.hand.splice(idx,1);
-  p.river.push(v);state.drawn=null;state.selected=null;
-  log(`${p.name}が ${v} を捨てました。`);
+  p.river.push({value:v,kind:wasDrawn?'tsumogiri':'tedashi',animate:true});state.drawn=null;state.selected=null;
+  log(`${p.name}が ${v} を捨てました（${wasDrawn?'ツモ切り':'手出し'}）。`);
   const claimers=[];
   for(let step=1;step<=3;step++){
     const i=(player+step)%4;
@@ -398,7 +404,7 @@ function endRound(message){
 }
 function nextRound(){
   if(state.round>=state.totalRounds){finishGame();return;}
-  state.round++;startRound();
+  state.round++;state.dealer=(state.dealer+1)%4;startRound();
 }
 function finishGame(){
   state.gameOver=true;state.phase='over';render();
@@ -433,7 +439,40 @@ $('newGame').addEventListener('click',startGame);
 $('discardBtn').addEventListener('click',discardHuman);
 $('tsumoBtn').addEventListener('click',humanTsumo);
 $('hintBtn').addEventListener('click',hint);
-$('myHand').addEventListener('dblclick',()=>{});
+$('myHand').addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.tile');if(!el||state.phase!=='discard')return;
+  dragState.from=Number(el.dataset.index);dragState.to=dragState.from;dragState.moved=false;dragState.longPress=false;
+  dragState.startX=e.clientX;dragState.startY=e.clientY;
+  if(e.pointerType==='touch')dragState.timer=setTimeout(()=>{dragState.longPress=true;el.classList.add('dragging');},300);
+});
+$('myHand').addEventListener('pointermove',e=>{
+  if(dragState.from===null)return;
+  const distance=Math.hypot(e.clientX-dragState.startX,e.clientY-dragState.startY);
+  if(distance<7)return;
+  if(e.pointerType==='mouse'||dragState.longPress){
+    clearTimeout(dragState.timer);dragState.moved=true;
+    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('#myHand .tile');
+    if(target){dragState.to=Number(target.dataset.index);document.querySelectorAll('#myHand .tile').forEach(t=>t.classList.toggle('drop-target',t===target));}
+  }
+});
+$('myHand').addEventListener('pointerup',()=>{
+  clearTimeout(dragState.timer);
+  if(dragState.from!==null&&dragState.moved){reorderHand(dragState.from,dragState.to);dragState.suppressClick=true;}
+  resetDrag();
+});
+$('myHand').addEventListener('pointercancel',resetDrag);
+function reorderHand(from,to){
+  if(state.phase!=='discard'||!Number.isInteger(from)||!Number.isInteger(to)||from===to)return;
+  const hand=state.players[0].hand;if(from<0||to<0||from>=hand.length||to>=hand.length)return;
+  const [v]=hand.splice(from,1);hand.splice(to,0,v);
+  if(Number.isInteger(state.drawn)){if(state.drawn===from)state.drawn=to;else if(from<state.drawn&&to>=state.drawn)state.drawn--;else if(from>state.drawn&&to<=state.drawn)state.drawn++;}
+  if(Number.isInteger(state.selected)){if(state.selected===from)state.selected=to;else if(from<state.selected&&to>=state.selected)state.selected--;else if(from>state.selected&&to<=state.selected)state.selected++;}
+  render();
+}
+function resetDrag(){
+  clearTimeout(dragState.timer);dragState.from=null;dragState.to=null;dragState.moved=false;dragState.longPress=false;
+  document.querySelectorAll('#myHand .tile').forEach(t=>t.classList.remove('dragging','drop-target'));
+}
 render();
 })();
 </script>
