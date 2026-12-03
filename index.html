@@ -452,13 +452,17 @@ $('myHand').addEventListener('pointerdown',e=>{
   dragState.from=Number(el.dataset.index);dragState.to=dragState.from;dragState.moved=false;dragState.longPress=false;dragState.active=false;
   dragState.startX=e.clientX;dragState.startY=e.clientY;dragState.lastX=e.clientX;dragState.lastY=e.clientY;dragState.element=el;
   e.currentTarget.setPointerCapture(e.pointerId);
-  dragState.timer=setTimeout(()=>{
-    if(!dragState.element)return;
-    dragState.longPress=true;dragState.active=true;
-    dragState.element.classList.add('dragging');
-    dragState.element.style.setProperty('--drag-x','0px');
-    dragState.element.style.setProperty('--drag-y','-12px');
-  },320);
+  if(e.pointerType==='mouse'){
+    dragState.active=true;dragState.element.classList.add('dragging');
+  }else{
+    dragState.timer=setTimeout(()=>{
+      if(!dragState.element)return;
+      dragState.longPress=true;dragState.active=true;
+      dragState.element.classList.add('dragging');
+      dragState.element.style.setProperty('--drag-x','0px');
+      dragState.element.style.setProperty('--drag-y','-12px');
+    },320);
+  }
 });
 $('myHand').addEventListener('pointermove',e=>{
   if(dragState.from===null)return;
@@ -492,7 +496,7 @@ $('myHand').addEventListener('pointerup',()=>{
   }
   resetDrag();
 });
-$('myHand').addEventListener('pointercancel',resetDrag);
+$('myHand').addEventListener('pointercancel',()=>{resetDrag();render();});
 function reorderHand(from,to){
   if(state.phase!=='discard'||!Number.isInteger(from)||!Number.isInteger(to)||from===to)return;
   const hand=state.players[0].hand;if(from<0||to<0||from>=hand.length||to>=hand.length)return;
