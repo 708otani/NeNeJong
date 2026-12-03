@@ -58,10 +58,19 @@ No installation or server is required.
 
 ## Versioning
 
-The current version is **v6.3.2**.
+The current version is **v6.4.0**.
+
+### v6.4.0
+
+- Moved the player's hand and controls onto the green table.
+- Added manual hand reordering by dragging on desktop and long-pressing then sliding on touch devices.
+- Kept the drawn tile visually separated and excluded it from automatic sorting.
+- Corrected river placement and viewing order for the side and opposite players.
+- Added discard flip animations and a visual distinction between tsumogiri and tedashi.
+- Randomized the initial dealer and rotated the dealer and seat winds each round.
 
 The main game file is always named `index.html`. Version history is maintained through Git commits and version tags, rather than version numbers in filenames.
 
 ## Project Status
 
-NeNeJong is a personal project maintained in a private GitHub repository.
+NeNeJong is a personal project maintained in a public GitHub repository.
