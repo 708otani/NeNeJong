@@ -94,9 +94,10 @@ h1{font-size:clamp(22px,3vw,32px);margin:0;letter-spacing:.04em}
 .hand .tile.selected{outline:3px solid var(--accent);transform:translateY(-9px)}
 .hand .tile.drawn{margin-left:18px}
 .hand .tile:focus{outline:3px solid #ffe08a}
-.hand .tile.dragging{opacity:.55;transform:translateY(-10px) scale(.96)}
-#myHand{touch-action:pan-y;user-select:none}
-.hand .tile.drop-target{outline:2px dashed #ffe08a}
+.hand .tile.dragging{opacity:1;z-index:20;position:relative;pointer-events:none;transform:translate3d(var(--drag-x,0),var(--drag-y,-12px),0) scale(1.06);box-shadow:0 12px 20px #0007;transition:transform .04s linear}
+#myHand{touch-action:none;user-select:none;position:relative;overflow:visible}
+#myHand .tile{transition:transform .16s ease,margin .16s ease;flex:0 0 auto}
+#myHand .tile.drop-target{outline:2px dashed #ffe08a}
 @keyframes tileFlip{0%{filter:brightness(1.8);opacity:.25}55%{filter:brightness(1.35);opacity:1}100%{filter:brightness(1);opacity:1}}
 .tile.discard-anim{animation:tileFlip .38s ease-out both;transform-style:preserve-3d}
 .tile.discard-anim.tsumogiri{box-shadow:0 0 0 2px #f1c75b,0 2px 5px #0005}
@@ -191,7 +192,7 @@ h1{font-size:clamp(22px,3vw,32px);margin:0;letter-spacing:.04em}
 <script>
 (() => {
 const $ = id => document.getElementById(id);
-const dragState={from:null,to:null,moved:false,longPress:false,timer:null,startX:0,startY:0,suppressClick:false};
+const dragState={from:null,to:null,moved:false,longPress:false,active:false,timer:null,startX:0,startY:0,lastX:0,lastY:0,suppressClick:false,element:null};
 const state = {
   n:12,m:5,totalRounds:10,round:1,players:[],wall:[],turn:0,dealer:0,
   selected:null,drawn:null,phase:'idle',pending:null,log:[],timer:null,
@@ -447,25 +448,48 @@ $('discardBtn').addEventListener('click',discardHuman);
 $('tsumoBtn').addEventListener('click',humanTsumo);
 $('hintBtn').addEventListener('click',hint);
 $('myHand').addEventListener('pointerdown',e=>{
-  const el=e.target.closest('.tile');if(!el||state.phase!=='discard')return;
-  dragState.from=Number(el.dataset.index);dragState.to=dragState.from;dragState.moved=false;dragState.longPress=false;
-  dragState.startX=e.clientX;dragState.startY=e.clientY;
+  const el=e.target.closest('.tile');if(!el||state.phase!=='discard'||e.pointerType!=='touch')return;
+  dragState.from=Number(el.dataset.index);dragState.to=dragState.from;dragState.moved=false;dragState.longPress=false;dragState.active=false;
+  dragState.startX=e.clientX;dragState.startY=e.clientY;dragState.lastX=e.clientX;dragState.lastY=e.clientY;dragState.element=el;
   e.currentTarget.setPointerCapture(e.pointerId);
-  if(e.pointerType==='touch')dragState.timer=setTimeout(()=>{dragState.longPress=true;el.classList.add('dragging');},300);
+  dragState.timer=setTimeout(()=>{
+    if(!dragState.element)return;
+    dragState.longPress=true;dragState.active=true;
+    dragState.element.classList.add('dragging');
+    dragState.element.style.setProperty('--drag-x','0px');
+    dragState.element.style.setProperty('--drag-y','-12px');
+  },320);
 });
 $('myHand').addEventListener('pointermove',e=>{
   if(dragState.from===null)return;
-  const distance=Math.hypot(e.clientX-dragState.startX,e.clientY-dragState.startY);
-  if(distance<7)return;
-  if(e.pointerType==='mouse'||dragState.longPress){
-    clearTimeout(dragState.timer);dragState.moved=true;
-    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('#myHand .tile');
-    if(target){dragState.to=Number(target.dataset.index);document.querySelectorAll('#myHand .tile').forEach(t=>t.classList.toggle('drop-target',t===target));}
+  if(!dragState.active){
+    if(Math.hypot(e.clientX-dragState.startX,e.clientY-dragState.startY)>10)clearTimeout(dragState.timer);
+    return;
+  }
+  e.preventDefault();dragState.moved=true;dragState.lastX=e.clientX;dragState.lastY=e.clientY;
+  const el=dragState.element;if(!el)return;
+  el.style.setProperty('--drag-x',(e.clientX-dragState.startX)+'px');
+  el.style.setProperty('--drag-y',(e.clientY-dragState.startY-12)+'px');
+  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('#myHand .tile');
+  if(target&&target!==el){
+    const rect=target.getBoundingClientRect();
+    const insertAfter=e.clientX>rect.left+rect.width/2;
+    const hand=$('myHand');
+    if(insertAfter){if(target.nextElementSibling!==el)hand.insertBefore(el,target.nextElementSibling);}
+    else if(target!==el.nextElementSibling){hand.insertBefore(el,target);}
+    dragState.to=[...hand.children].indexOf(el);
+    hand.querySelectorAll('.tile').forEach(t=>t.classList.toggle('drop-target',t===target));
   }
 });
 $('myHand').addEventListener('pointerup',()=>{
   clearTimeout(dragState.timer);
-  if(dragState.from!==null&&dragState.moved){reorderHand(dragState.from,dragState.to);dragState.suppressClick=true;}
+  if(dragState.from!==null){
+    if(dragState.active&&dragState.moved){
+      dragState.to=[...$('myHand').children].indexOf(dragState.element);
+      reorderHand(dragState.from,dragState.to);
+      dragState.suppressClick=true;
+    }else if(dragState.longPress){dragState.suppressClick=true;}
+  }
   resetDrag();
 });
 $('myHand').addEventListener('pointercancel',resetDrag);
@@ -478,7 +502,9 @@ function reorderHand(from,to){
   render();
 }
 function resetDrag(){
-  clearTimeout(dragState.timer);dragState.from=null;dragState.to=null;dragState.moved=false;dragState.longPress=false;
+  clearTimeout(dragState.timer);
+  if(dragState.element){dragState.element.classList.remove('dragging');dragState.element.style.removeProperty('--drag-x');dragState.element.style.removeProperty('--drag-y');}
+  dragState.from=null;dragState.to=null;dragState.moved=false;dragState.longPress=false;dragState.active=false;dragState.element=null;
   document.querySelectorAll('#myHand .tile').forEach(t=>t.classList.remove('dragging','drop-target'));
 }
 render();
