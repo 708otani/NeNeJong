@@ -450,6 +450,7 @@ $('myHand').addEventListener('pointerdown',e=>{
   const el=e.target.closest('.tile');if(!el||state.phase!=='discard')return;
   dragState.from=Number(el.dataset.index);dragState.to=dragState.from;dragState.moved=false;dragState.longPress=false;
   dragState.startX=e.clientX;dragState.startY=e.clientY;
+  e.currentTarget.setPointerCapture(e.pointerId);
   if(e.pointerType==='touch')dragState.timer=setTimeout(()=>{dragState.longPress=true;el.classList.add('dragging');},300);
 });
 $('myHand').addEventListener('pointermove',e=>{
