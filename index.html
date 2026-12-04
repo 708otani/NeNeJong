@@ -84,10 +84,10 @@ h1{font-size:clamp(22px,3vw,32px);margin:0;letter-spacing:.04em}
   justify-content:center;
   gap:3px;
 }
-.seat.left .river,.seat.right .river{width:34px;max-width:34px;min-height:0;gap:1px;align-content:flex-start;justify-content:flex-start;flex-wrap:nowrap}
+.seat.left .river,.seat.right .river{width:34px;max-width:34px;min-height:0;gap:0;align-content:flex-start;justify-content:flex-start;flex-wrap:nowrap}
 .seat.left .river{flex-direction:column}
 .seat.right .river{flex-direction:column-reverse}
-.seat.left .river .tile,.seat.right .river .tile{width:26px;height:34px;margin:2px 0;flex:0 0 34px}
+.seat.left .river .tile,.seat.right .river .tile{width:26px;height:34px;margin:-4px 0;flex:0 0 34px}
 .table-info{display:flex;justify-content:center;align-items:center;margin:0 auto 10px;padding:8px 12px;min-height:76px}
 .center{width:min(620px,100%);min-height:0;border:1px solid #ffffff35;border-radius:14px;background:#0a2c24a8;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 18px;text-align:center;padding:8px 16px;z-index:1}
 .center-title{display:none}
@@ -129,8 +129,8 @@ h1{font-size:clamp(22px,3vw,32px);margin:0;letter-spacing:.04em}
  #table{min-height:700px;border-width:5px}
  .seat.left,.seat.right{width:108px;top:48%}
  .seat.left{left:3px}.seat.right{right:3px}
- .seat.left .river,.seat.right .river{max-width:34px;gap:1px}
- .seat.left .river .tile,.seat.right .river .tile{width:22px;height:29px;flex-basis:29px;margin:2px 0}
+ .seat.left .river,.seat.right .river{max-width:34px;gap:0}
+ .seat.left .river .tile,.seat.right .river .tile{width:22px;height:29px;flex-basis:29px;margin:-3.5px 0}
  .seat.bottom{width:calc(100% - 16px);max-width:720px;bottom:6px}
  .seat.bottom .hand{justify-content:center;overflow-x:auto;max-width:100%;margin-inline:auto}
  .seat.bottom .hand .tile{width:32px;height:44px;font-size:16px;flex:0 0 32px}
